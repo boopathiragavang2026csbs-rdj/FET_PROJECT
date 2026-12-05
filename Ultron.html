@@ -1,0 +1,701 @@
+cd <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicPulse OS v5.0 — Elite Command Edition (Tamil Nadu)</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+  <!-- Leaflet Interactive Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <style>
+    :root {
+      /* Elite Obsidian Glass Palette */
+      --bg-base: #020617; /* Very deep slate/black */
+      --bg-panel: rgba(15, 23, 42, 0.75);
+      --bg-card: rgba(30, 41, 59, 0.5);
+      --bg-card-hover: rgba(51, 65, 85, 0.7);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --border-glow: rgba(56, 189, 248, 0.4);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      --accent-cyan: #38bdf8;
+      --accent-blue: #3b82f6;
+      --accent-indigo: #6366f1;
+      
+      --status-critical: #ff3b30;
+      --status-critical-bg: rgba(255, 59, 48, 0.15);
+      --status-warning: #ffcc00;
+      --status-warning-bg: rgba(255, 204, 0, 0.15);
+      --status-resolved: #34c759;
+      --status-resolved-bg: rgba(52, 199, 89, 0.15);
+      
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 8px;
+      
+      --shadow-elevated: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+      --shadow-neon: 0 0 15px rgba(56, 189, 248, 0.3);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-base);
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(30, 58, 138, 0.3) 0%, transparent 40%),
+        radial-gradient(circle at 85% 100%, rgba(15, 23, 42, 1) 0%, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Elite Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-cyan); }
+
+    /* Frosted Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(2, 6, 23, 0.65);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 18px; }
+    .brand-logo {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: grid; place-items: center; font-family: 'JetBrains Mono', monospace;
+      font-weight: 800; font-size: 18px; color: #fff;
+      box-shadow: var(--shadow-neon);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .brand-title { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .version-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 3px 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.3); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;}
+    .live-pill { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; padding: 4px 12px; border-radius: 99px; background: rgba(52, 199, 89, 0.15); color: #34c759; border: 1px solid rgba(52, 199, 89, 0.4); display: inline-flex; align-items: center; gap: 6px; letter-spacing: 0.05em;}
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #34c759; animation: pulseDot 1.5s infinite; box-shadow: 0 0 8px #34c759;}
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.6); } }
+    .brand-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; font-weight: 400; letter-spacing: 0.02em;}
+
+    .nav-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    
+    /* Dark Premium Select */
+    .district-select {
+      appearance: none;
+      background: rgba(15, 23, 42, 0.8) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E") no-repeat calc(100% - 14px) center;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 40px 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      outline: none;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+    .district-select:focus { border-color: var(--accent-cyan); box-shadow: 0 0 12px rgba(56, 189, 248, 0.2); }
+    .district-select option { background: #0f172a; color: #fff; }
+
+    .btn { background: rgba(30, 41, 59, 0.6); border: 1px solid var(--border-subtle); color: var(--text-primary); padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); backdrop-filter: blur(10px); letter-spacing: 0.03em;}
+    .btn:hover { background: rgba(51, 65, 85, 0.8); border-color: rgba(255,255,255,0.25); transform: translateY(-2px); }
+    
+    /* Elite Primary Button */
+    .btn-primary { 
+      background: linear-gradient(135deg, #0284c7, #2563eb); 
+      border: 1px solid rgba(255,255,255,0.2); 
+      color: #fff; 
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4); 
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary::after {
+      content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transform: skewX(-20deg); transition: 0.5s;
+    }
+    .btn-primary:hover::after { left: 150%; }
+    .btn-primary:hover { background: linear-gradient(135deg, #0369a1, #1d4ed8); box-shadow: 0 12px 24px rgba(37, 99, 235, 0.6); }
+    
+    .btn-toggle.on { border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); text-shadow: 0 0 8px rgba(56,189,248,0.5);}
+
+    /* Quick Action Banner */
+    .citizen-banner { background: rgba(15, 23, 42, 0.4); border-bottom: 1px solid var(--border-subtle); padding: 12px 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; backdrop-filter: blur(12px); }
+    .citizen-prompt { font-size: 13.5px; color: var(--text-secondary); display: flex; align-items: center; gap: 10px; font-weight: 500; }
+    .citizen-prompt strong { color: var(--text-primary); }
+    .quick-tags { display: flex; gap: 12px; flex-wrap: wrap; }
+    .quick-chip { background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(255,255,255,0.08); color: var(--text-primary); padding: 8px 16px; border-radius: 99px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(8px);}
+    .quick-chip:hover { border-color: var(--accent-cyan); background: rgba(56, 189, 248, 0.1); color: var(--accent-cyan); transform: translateY(-2px); box-shadow: var(--shadow-neon); }
+
+    /* Main Workspace */
+    .workspace { flex: 1; display: grid; grid-template-columns: 390px 1fr 360px; gap: 24px; padding: 24px 32px; max-width: 2000px; width: 100%; margin: 0 auto; }
+    
+    /* Elite Glass Panels */
+    .panel { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-elevated); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+    .panel-header { background: rgba(2, 6, 23, 0.4); padding: 18px 24px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .panel-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-secondary); display: flex; align-items: center; gap: 10px; }
+
+    /* Search & Filters */
+    .search-box { background: rgba(15, 23, 42, 0.3); padding: 16px 24px; border-bottom: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 14px; }
+    .search-input { width: 100%; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-sm); padding: 12px 16px; color: #fff; font-size: 14px; outline: none; transition: all 0.3s; font-family: 'Inter', sans-serif; }
+    .search-input:focus { border-color: var(--accent-cyan); background: rgba(2, 6, 23, 0.9); box-shadow: 0 0 15px rgba(56,189,248,0.15); }
+    .search-input::placeholder { color: #475569; }
+    
+    .filter-pills { display: flex; gap: 8px; }
+    .filter-pill { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: rgba(30, 41, 59, 0.4); color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+    .filter-pill.active { background: rgba(56, 189, 248, 0.15); border-color: var(--accent-cyan); color: var(--accent-cyan); text-shadow: 0 0 8px rgba(56,189,248,0.4);}
+
+    /* Incident Feed */
+    .incident-list { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 300px); }
+    .incident-card { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.05); border-left: 5px solid var(--accent-cyan); border-radius: var(--radius-md); padding: 18px; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); backdrop-filter: blur(10px); }
+    .incident-card:hover { transform: translateY(-4px) scale(1.01); background: var(--bg-card-hover); border-color: rgba(255,255,255,0.15); box-shadow: 0 15px 30px rgba(0,0,0,0.4); }
+    .incident-card.critical { border-left-color: var(--status-critical); }
+    .incident-card.warning { border-left-color: var(--status-warning); }
+    .incident-card.resolved { border-left-color: var(--status-resolved); opacity: 0.6; filter: grayscale(40%);}
+
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .inc-id { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 800; color: var(--text-secondary); letter-spacing: 0.05em;}
+    .badge { font-size: 10.5px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 99px; letter-spacing: 0.08em; }
+    .badge.critical { background: var(--status-critical-bg); color: #ff6b6b; border: 1px solid rgba(255,59,48,0.3);}
+    .badge.warning { background: var(--status-warning-bg); color: #ffd166; border: 1px solid rgba(255,204,0,0.3);}
+    .badge.resolved { background: var(--status-resolved-bg); color: #69db7c; border: 1px solid rgba(52,199,89,0.3);}
+    .inc-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; line-height: 1.4; }
+    .inc-loc { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+    
+    .card-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-muted); padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.05); }
+    .resolve-btn { background: rgba(52, 199, 89, 0.1); border: 1px solid rgba(52, 199, 89, 0.4); color: #69db7c; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.3s; }
+    .resolve-btn:hover { background: #34c759; color: #000; box-shadow: 0 0 15px rgba(52,199,89,0.4); }
+
+    /* REALISTIC SATELLITE MAP CONTAINER */
+    .map-wrapper { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 600px; background: #000; padding: 4px;}
+    
+    .map-legend { position: absolute; top: 16px; left: 16px; z-index: 900; background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); padding: 12px 18px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 10px; font-size: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);}
+    .legend-item { display: flex; align-items: center; gap: 10px; color: var(--text-primary); font-weight: 600; letter-spacing: 0.03em;}
+    .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 8px currentColor;}
+
+    #map { flex: 1; width: 100%; height: 100%; border-radius: calc(var(--radius-lg) - 6px); z-index: 1; background: #020617; }
+
+    /* Customizing Leaflet for Elite Dark Mode */
+    .leaflet-popup-content-wrapper { background: rgba(15, 23, 42, 0.95) !important; color: #f8fafc !important; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px !important; box-shadow: 0 15px 35px rgba(0,0,0,0.6) !important;}
+    .leaflet-popup-tip { background: rgba(15, 23, 42, 0.95) !important; }
+    .leaflet-control-zoom a { background: rgba(15,23,42,0.9) !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.1) !important;}
+
+    .coord-bar { position: absolute; bottom: 16px; left: 16px; right: 16px; z-index: 900; padding: 12px 20px; background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-sm); font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5);}
+    .coord-bar strong { color: var(--accent-cyan); text-shadow: 0 0 8px rgba(56,189,248,0.4);}
+
+    /* Executive Telemetry Panel */
+    .telemetry-body { padding: 24px; display: flex; flex-direction: column; gap: 24px; overflow-y: auto; flex: 1;}
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .kpi-card { background: rgba(2, 6, 23, 0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: var(--radius-md); padding: 18px; text-align: center; transition: all 0.3s;}
+    .kpi-card:hover { background: rgba(30, 41, 59, 0.6); border-color: rgba(255,255,255,0.15);}
+    .kpi-label { font-size: 11.5px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+    .kpi-val { font-family: 'JetBrains Mono', monospace; font-size: 32px; font-weight: 800; margin-top: 10px; color: var(--text-primary); text-shadow: 0 0 20px rgba(255,255,255,0.1);}
+    .kpi-val.crit { color: #ff6b6b; text-shadow: 0 0 20px rgba(255,59,48,0.4); } 
+    .kpi-val.ok { color: #69db7c; text-shadow: 0 0 20px rgba(52,199,89,0.3); } 
+    .kpi-val.cyan { color: var(--accent-cyan); text-shadow: 0 0 20px rgba(56,189,248,0.4); }
+
+    .ai-advisor { background: linear-gradient(145deg, rgba(15,23,42,0.8), rgba(2,6,23,0.9)); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-md); padding: 20px; box-shadow: inset 0 0 20px rgba(56,189,248,0.05); position: relative; overflow: hidden;}
+    .ai-advisor::before { content:''; position:absolute; top:0; left:0; width:4px; height:100%; background: var(--accent-cyan); box-shadow: var(--shadow-neon);}
+    .ai-header { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 800; color: var(--accent-cyan); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.1em; }
+    .ai-text { font-size: 14px; line-height: 1.6; color: #cbd5e1; font-weight: 400;}
+
+    .squad-list { display: flex; flex-direction: column; gap: 12px; }
+    .squad-row { background: rgba(2, 6, 23, 0.5); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 600; color: #e2e8f0; transition: all 0.2s;}
+    .squad-row:hover { background: rgba(30, 41, 59, 0.8); border-color: rgba(255,255,255,0.15);}
+    .squad-status { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 4px 12px; border-radius: 6px; background: rgba(52, 199, 89, 0.15); color: #69db7c; border: 1px solid rgba(52,199,89,0.3); font-weight: 700; letter-spacing: 0.05em;}
+    .squad-status.busy { background: rgba(255, 204, 0, 0.15); color: #ffd166; border-color: rgba(255,204,0,0.3);}
+
+    /* Elite Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255,255,255,0.15); border-radius: 24px; width: 100%; max-width: 560px; padding: 32px; box-shadow: 0 40px 80px rgba(0, 0, 0, 0.8); animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; overflow: hidden;}
+    .modal::before { content:''; position:absolute; top:0; left:0; width:100%; height:4px; background: linear-gradient(90deg, #0284c7, #6366f1); }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.95) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .modal-head h2 { font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.02em;}
+    .close-modal { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #94a3b8; font-size: 20px; cursor: pointer; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; transition: all 0.2s; }
+    .close-modal:hover { background: rgba(255,59,48,0.2); color: #ff6b6b; border-color: rgba(255,59,48,0.4); transform: rotate(90deg);}
+    
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; color: #cbd5e1; margin-bottom: 8px; letter-spacing: 0.02em;}
+    .form-control { width: 100%; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 14px 16px; color: #fff; font-size: 14.5px; outline: none; transition: all 0.3s; font-family: 'Inter', sans-serif;}
+    .form-control:focus { border-color: var(--accent-cyan); background: rgba(2, 6, 23, 0.9); box-shadow: 0 0 15px rgba(56,189,248,0.2); }
+    .form-control option { background: #0f172a; color: #fff; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* HUD Toast Notification */
+    .toast { position: fixed; bottom: 32px; right: 32px; z-index: 3000; background: rgba(15, 23, 42, 0.95); border-left: 4px solid var(--accent-cyan); color: #fff; padding: 18px 28px; border-radius: 12px; font-size: 14px; font-weight: 700; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px); transform: translateX(120%); opacity: 0; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; align-items: center; gap: 12px;}
+    .toast.show { transform: translateX(0); opacity: 1; }
+
+    @media (max-width: 1400px) { .workspace { grid-template-columns: 360px 1fr; } .telemetry-panel { grid-column: 1 / -1; } .map-wrapper { min-height: 500px; } }
+    @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; padding: 16px; } .incident-list { max-height: 400px; } }
+  </style>
+</head>
+<body>
+
+  <!-- Elite HUD Header -->
+  <header>
+    <div class="brand-group">
+      <div class="brand-logo">CP</div>
+      <div>
+        <div class="brand-title">
+          CivicPulse OS <span class="version-badge">v5.0 Elite</span>
+          <span class="live-pill"><span class="live-dot"></span> TN GRID ONLINE</span>
+        </div>
+        <div class="brand-sub">Autonomous Urban Infrastructure & Disaster Response Command</div>
+      </div>
+    </div>
+
+    <div class="nav-controls">
+      <!-- TN District Quick Nav -->
+      <select class="district-select" id="districtSelect" onchange="jumpToDistrict()">
+        <option value="11.1271,78.6569,7">🛰️ TN State View</option>
+        <option value="13.0827,80.2707,13">📍 Chennai Sector</option>
+        <option value="11.0168,76.9558,14" selected>📍 Coimbatore Sector</option>
+        <option value="9.9252,78.1198,13">📍 Madurai Sector</option>
+        <option value="10.7905,78.7047,13">📍 Trichy Sector</option>
+        <option value="11.6643,78.1460,13">📍 Salem Sector</option>
+      </select>
+
+      <button class="btn btn-toggle on" id="voiceBtn" onclick="toggleVoice()">🔊 Voice Alerts</button>
+      <button class="btn btn-toggle" id="simBtn" onclick="toggleSimulation()">⚡ AI Auto-Sim</button>
+      <button class="btn" onclick="exportCSV()">📥 Export HUD Data</button>
+      <button class="btn btn-primary" onclick="openModal()">+ Deploy Unit</button>
+    </div>
+  </header>
+
+  <div class="citizen-banner">
+    <div class="citizen-prompt">
+      <span>🛡️ <strong>Public Reporting Grid:</strong> Fast-track critical infrastructure issues to command:</span>
+    </div>
+    <div class="quick-tags">
+      <button class="quick-chip" onclick="quickReport('Flood / Drainage', 'Severe Waterlogging Detected', 'critical')">🌊 Waterlogging</button>
+      <button class="quick-chip" onclick="quickReport('Power Grid', 'Grid Substation Outage', 'warning')">⚡ Power Outage</button>
+      <button class="quick-chip" onclick="quickReport('Civic Infrastructure', 'Structural Road Damage', 'warning')">🚧 Road Hazard</button>
+      <button class="quick-chip" onclick="quickReport('Emergency Response', 'Rapid Medical SOS', 'critical')">🚑 Emergency SOS</button>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- Stream Panel -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📡 Live Incident Feed</div>
+        <span class="version-badge" id="incidentCountBadge" style="background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.2); color:#fff;">0 Active</span>
+      </div>
+      <div class="search-box">
+        <input type="text" class="search-input" id="searchInput" placeholder="Search GPS, hazard, or squad ID..." oninput="renderAll()" />
+        <div class="filter-pills">
+          <button class="filter-pill active" data-filter="all" onclick="setFilter('all', this)">All Signals</button>
+          <button class="filter-pill" data-filter="critical" onclick="setFilter('critical', this)">Critical</button>
+          <button class="filter-pill" data-filter="warning" onclick="setFilter('warning', this)">Warning</button>
+          <button class="filter-pill" data-filter="resolved" onclick="setFilter('resolved', this)">Resolved</button>
+        </div>
+      </div>
+      <div class="incident-list" id="incidentList"></div>
+    </section>
+
+    <!-- Satellite Map Panel -->
+    <section class="panel map-wrapper">
+      <div class="map-legend">
+        <div class="legend-item"><span class="dot" style="background:#ff3b30; color:#ff3b30;"></span> Critical SOS Priority</div>
+        <div class="legend-item"><span class="dot" style="background:#ffcc00; color:#ffcc00;"></span> Unit En Route</div>
+        <div class="legend-item"><span class="dot" style="background:#34c759; color:#34c759;"></span> Sector Secured</div>
+      </div>
+
+      <div id="map"></div>
+
+      <div class="coord-bar">
+        <span id="selectedCoordText">TARGET LOCK: <strong>Coimbatore (11.0168° N, 76.9558° E)</strong></span>
+        <span id="liveClock">--:--:-- IST</span>
+      </div>
+    </section>
+
+    <!-- Telemetry Panel -->
+    <aside class="panel telemetry-panel">
+      <div class="panel-header">
+        <div class="panel-title">📊 Executive Telemetry</div>
+        <span class="live-pill">AI ENGINE: ONLINE</span>
+      </div>
+      <div class="telemetry-body">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Critical Alerts</div>
+            <div class="kpi-val crit" id="kpiCritical">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active Units</div>
+            <div class="kpi-val cyan" id="kpiActive">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Zones Secured</div>
+            <div class="kpi-val ok" id="kpiResolved">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Risk Index</div>
+            <div class="kpi-val" id="kpiRisk">0%</div>
+          </div>
+        </div>
+        <div class="ai-advisor">
+          <div class="ai-header">🧠 Tactical AI Briefing</div>
+          <div class="ai-text" id="aiBriefText">Monitoring satellite telemetry across Tamil Nadu. All elite response squads are linked and holding for automated routing.</div>
+        </div>
+        <div>
+          <div class="panel-title" style="margin-bottom: 16px; font-size:11.5px; opacity:0.8;">🚒 Rapid Response Fleet Status</div>
+          <div class="squad-list" id="squadList"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Elite Modal -->
+  <div class="modal-backdrop" id="dispatchModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>🚨 Authorize Unit Deployment</h2>
+        <button class="close-modal" onclick="closeModal()">&times;</button>
+      </div>
+      <form onsubmit="submitIncident(event)">
+        <div class="form-group">
+          <label>Hazard Designation</label>
+          <input type="text" class="form-control" id="incTitle" placeholder="e.g., Severe waterlogging under flyover" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Infrastructure Category</label>
+            <select class="form-control" id="incCategory">
+              <option value="Flood / Drainage">Flood & Drainage Systems</option>
+              <option value="Power Grid">Electricity & Power Grid</option>
+              <option value="Civic Infrastructure">Roads & Civic Structures</option>
+              <option value="Emergency Response">Emergency SOS (Medical/Fire)</option>
+              <option value="Traffic & Transit">Traffic Blockage / Transit</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Threat Level</label>
+            <select class="form-control" id="incSeverity">
+              <option value="critical">Critical (Immediate Deployment)</option>
+              <option value="warning">Warning (Standard Repair)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Target Landmark / Sector</label>
+          <input type="text" class="form-control" id="incLocation" placeholder="e.g., Avinashi Road Flyover, Coimbatore" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Latitude (GPS Lock)</label>
+            <input type="number" step="any" class="form-control" id="incLat" value="11.0168" required />
+          </div>
+          <div class="form-group">
+            <label>Longitude (GPS Lock)</label>
+            <input type="number" step="any" class="form-control" id="incLng" value="76.9558" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Assign Tactical Squad</label>
+          <select class="form-control" id="incSquad">
+            <option value="TN Hydro-Pump Unit (Coimbatore)">TN Hydro-Pump Unit (Flood & Drainage)</option>
+            <option value="TANGEDCO Rapid Repair">TANGEDCO Rapid Repair (Electrical)</option>
+            <option value="Corporation Civil Eng Squad">Corporation Civil Eng Squad (Roads)</option>
+            <option value="TN Fire & Rescue 101">TN Fire & Rescue 101 (Life Safety)</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:14px; justify-content:flex-end; margin-top:32px;">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Deploy Unit to Coordinates</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    const STORAGE_KEY = "civicpulse_os_elite_tn_incidents";
+    const DEFAULT_INCIDENTS = [
+      { id: "CP-9041", title: "Flash Flood Waterlogging", category: "Flood / Drainage", location: "Avinashi Road Flyover, Coimbatore", lat: 11.0183, lng: 76.9725, severity: "critical", risk_score: 94, status: "dispatched", squad: "TN Hydro-Pump Unit (Coimbatore)", eta: "6 mins", timestamp: "22:15 IST" },
+      { id: "CP-9042", title: "Substation Transformer Overload", category: "Power Grid", location: "Gandhipuram Central Bus Terminus", lat: 11.0176, lng: 76.9674, severity: "warning", risk_score: 76, status: "dispatched", squad: "TANGEDCO Rapid Repair", eta: "9 mins", timestamp: "22:40 IST" },
+      { id: "CP-9043", title: "Main Water Pipeline Burst", category: "Civic Infrastructure", location: "RS Puram DB Road Junction", lat: 11.0085, lng: 76.9502, severity: "resolved", risk_score: 42, status: "resolved", squad: "Corporation Civil Eng Squad", eta: "Completed", timestamp: "21:10 IST" }
+    ];
+
+    let incidents = loadIncidents();
+    let currentFilter = "all";
+    let voiceEnabled = true;
+    let simTimer = null;
+    let lockedCoords = { lat: 11.0168, lng: 76.9558 };
+
+    // ==========================================
+    // INITIALIZE REALISTIC SATELLITE ENGINE
+    // ==========================================
+    const map = L.map("map", { zoomControl: true }).setView([11.0168, 76.9558], 14);
+    
+    // Layer 1: High-Res Satellite Imagery (Esri World Imagery) - No API Key Needed
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "&copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community",
+      maxZoom: 19
+    }).addTo(map);
+
+    // Layer 2: Boundaries & Places Overlay (Labels) - Creates the highly realistic hybrid look
+    L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19
+    }).addTo(map);
+
+    const markerLayer = L.layerGroup().addTo(map);
+    let clickPin = null;
+
+    // Force map to render correctly inside flexbox
+    window.addEventListener('load', () => { setTimeout(() => { map.invalidateSize(); }, 300); });
+
+    map.on("click", function (e) {
+      lockedCoords = { lat: Number(e.latlng.lat.toFixed(4)), lng: Number(e.latlng.lng.toFixed(4)) };
+      document.getElementById("selectedCoordText").innerHTML = `TARGET LOCK: <strong>GPS (${lockedCoords.lat}° N, ${lockedCoords.lng}° E)</strong>`;
+      if (clickPin) map.removeLayer(clickPin);
+      
+      // Elite Target Reticle
+      clickPin = L.circleMarker([lockedCoords.lat, lockedCoords.lng], { 
+        radius: 12, color: "#38bdf8", fillColor: "#0284c7", fillOpacity: 0.4, weight: 3 
+      }).addTo(map).bindPopup(`<div style="text-align:center;"><strong>Target Coordinates Acquired</strong><br/>${lockedCoords.lat}, ${lockedCoords.lng}</div>`).openPopup();
+      
+      openModal();
+      document.getElementById("incLat").value = lockedCoords.lat;
+      document.getElementById("incLng").value = lockedCoords.lng;
+      document.getElementById("incLocation").value = `Sector Grid (${lockedCoords.lat}, ${lockedCoords.lng})`;
+    });
+
+    function jumpToDistrict() {
+      const val = document.getElementById("districtSelect").value.split(",");
+      const lat = parseFloat(val[0]);
+      const lng = parseFloat(val[1]);
+      const zoom = parseInt(val[2]);
+      map.flyTo([lat, lng], zoom, { duration: 2.0, easeLinearity: 0.25 });
+      lockedCoords = { lat, lng };
+      if (clickPin) map.removeLayer(clickPin);
+    }
+
+    function loadIncidents() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed) && parsed.length > 0) return parsed; }
+      } catch (err) {}
+      return JSON.parse(JSON.stringify(DEFAULT_INCIDENTS));
+    }
+    function saveIncidents(list) { incidents = list; localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.innerHTML = `<span>🛰️</span> ${msg}`; 
+      toast.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
+    }
+
+    function speakAlert(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.05; utter.pitch = 0.9; // Slightly lower pitch for command voice
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById("voiceBtn");
+      btn.textContent = voiceEnabled ? "🔊 Voice Alerts" : "🔇 Voice Muted";
+      btn.classList.toggle("on", voiceEnabled);
+      showToast(voiceEnabled ? "Voice Alerts Online" : "Voice Alerts Muted");
+    }
+
+    function setFilter(filter, btnEl) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-pill").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active"); renderAll();
+    }
+
+    function openModal() { document.getElementById("dispatchModal").classList.add("open"); }
+    function closeModal() { document.getElementById("dispatchModal").classList.remove("open"); }
+
+    function quickReport(category, defaultTitle, severity) {
+      openModal();
+      document.getElementById("incCategory").value = category;
+      document.getElementById("incTitle").value = defaultTitle;
+      document.getElementById("incSeverity").value = severity;
+      document.getElementById("incLat").value = lockedCoords.lat;
+      document.getElementById("incLng").value = lockedCoords.lng;
+      document.getElementById("incLocation").value = "Local Neighborhood Sector";
+    }
+
+    function submitIncident(e) {
+      e.preventDefault();
+      const severity = document.getElementById("incSeverity").value;
+      const title = document.getElementById("incTitle").value.trim();
+      const category = document.getElementById("incCategory").value;
+      const location = document.getElementById("incLocation").value.trim();
+      const lat = parseFloat(document.getElementById("incLat").value) || 11.0168;
+      const lng = parseFloat(document.getElementById("incLng").value) || 76.9558;
+      const squad = document.getElementById("incSquad").value;
+      const timeStr = new Date().toTimeString().slice(0, 5) + " IST";
+
+      const newItem = {
+        id: "CP-" + Math.floor(1050 + Math.random() * 8940),
+        title, category, location, lat, lng, severity,
+        risk_score: severity === "critical" ? Math.floor(87 + Math.random() * 11) : Math.floor(62 + Math.random() * 20),
+        status: "dispatched", squad,
+        eta: severity === "critical" ? `${Math.floor(4 + Math.random() * 5)} mins` : `${Math.floor(9 + Math.random() * 6)} mins`,
+        timestamp: timeStr
+      };
+
+      saveIncidents([newItem, ...incidents]);
+      closeModal(); e.target.reset(); renderAll();
+      map.flyTo([lat, lng], 15, { duration: 1.5 });
+      showToast(`Deployment Authorized. ${squad} En Route.`);
+      speakAlert(`Command Alert. New ${severity} incident at ${location}.`);
+    }
+
+    function resolveIncident(id, event) {
+      if (event) event.stopPropagation();
+      const updated = incidents.map(item => item.id === id ? { ...item, status: "resolved", severity: "resolved", eta: "Completed" } : item);
+      saveIncidents(updated); renderAll();
+      showToast(`Sector secured. Incident ${id} closed.`);
+    }
+
+    function toggleSimulation() {
+      const btn = document.getElementById("simBtn");
+      if (simTimer) {
+        clearInterval(simTimer); simTimer = null;
+        btn.textContent = "⚡ AI Auto-Sim"; btn.classList.remove("on");
+        showToast("AI Simulator Offline"); return;
+      }
+      btn.textContent = "⚡ AI Auto-Sim (LIVE)"; btn.classList.add("on");
+      showToast("Tamil Nadu Tactical AI Simulation Activated");
+
+      const tnSampleEvents = [
+        { title: "Highway Pothole Damage", category: "Civic Infrastructure", loc: "NH44 Salem Highway", lat: 11.6643, lng: 78.1460, sev: "warning", squad: "Corporation Civil Eng Squad" },
+        { title: "Heavy Waterlogging", category: "Flood / Drainage", loc: "OMR IT Corridor, Chennai", lat: 12.8996, lng: 80.2209, sev: "critical", squad: "TN Hydro-Pump Unit (Chennai)" },
+        { title: "Grid Sync Failure", category: "Power Grid", loc: "Madurai Meenakshi Temple Zone", lat: 9.9195, lng: 78.1193, sev: "warning", squad: "TANGEDCO Rapid Repair" }
+      ];
+
+      simTimer = setInterval(() => {
+        const pick = tnSampleEvents[Math.floor(Math.random() * tnSampleEvents.length)];
+        const simItem = {
+          id: "CP-" + Math.floor(2000 + Math.random() * 7999),
+          title: pick.title, category: pick.category, location: pick.loc,
+          lat: Number((pick.lat + (Math.random() - 0.5) * 0.01).toFixed(4)), lng: Number((pick.lng + (Math.random() - 0.5) * 0.01).toFixed(4)),
+          severity: pick.sev, risk_score: pick.sev === "critical" ? 91 : 74,
+          status: "dispatched", squad: pick.squad, eta: "8 mins", timestamp: new Date().toTimeString().slice(0, 5) + " IST"
+        };
+        saveIncidents([simItem, ...incidents]); renderAll();
+        showToast(`AI Sensor Triggered: ${simItem.title}`);
+      }, 12000);
+    }
+
+    function exportCSV() {
+      const headers = ["Incident ID", "Title", "Category", "Location", "Latitude", "Longitude", "Severity", "Risk Score", "Status", "Assigned Squad", "Timestamp"];
+      const rows = incidents.map(i => [i.id, `"${i.title}"`, `"${i.category}"`, `"${i.location}"`, i.lat, i.lng, i.severity, i.risk_score, i.status, `"${i.squad}"`, i.timestamp]);
+      const csvContent = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "CivicPulse_Elite_HUD_Report.csv"; a.click();
+    }
+
+    function renderAll() {
+      const query = document.getElementById("searchInput").value.toLowerCase().trim();
+      const filtered = incidents.filter(item => {
+        const matchesFilter = currentFilter === "all" || item.severity === currentFilter;
+        const matchesQuery = item.id.toLowerCase().includes(query) || item.title.toLowerCase().includes(query) || item.location.toLowerCase().includes(query) || item.squad.toLowerCase().includes(query);
+        return matchesFilter && matchesQuery;
+      });
+
+      const listEl = document.getElementById("incidentList");
+      listEl.innerHTML = filtered.length === 0 ? `<div style="text-align:center; color:#64748b; padding:30px 12px; font-weight:500;">Grid clear. No signals match current filters.</div>` : filtered.map(item => `
+          <div class="incident-card ${item.severity}" onclick="focusIncident(${item.lat}, ${item.lng})">
+            <div class="card-top"><span class="inc-id">${item.id}</span><span class="badge ${item.severity}">${item.severity}</span></div>
+            <div class="inc-title">${item.title}</div>
+            <div class="inc-loc">📍 ${item.location}</div>
+            <div class="card-meta">
+              <span>🚓 ${item.squad} (ETA: ${item.eta})</span>
+              ${item.status !== "resolved" ? `<button class="resolve-btn" onclick="resolveIncident('${item.id}', event)">✓ Mark Secured</button>` : `<span style="color:#69db7c; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;">✓ Sector Safe</span>`}
+            </div>
+          </div>`).join("");
+
+      markerLayer.clearLayers();
+      incidents.forEach(item => {
+        const color = item.severity === "critical" ? "#ff3b30" : item.severity === "warning" ? "#ffcc00" : "#34c759";
+        // Bright styling to stand out on dark satellite maps
+        const marker = L.circleMarker([item.lat, item.lng], { 
+          radius: item.severity === "critical" ? 14 : 10, 
+          color: "#ffffff", 
+          weight: 2, 
+          fillColor: color, 
+          fillOpacity: 1.0 
+        });
+        marker.bindPopup(`
+          <div style="font-family:Inter,sans-serif; min-width:210px; padding:6px;">
+            <strong style="color:#f8fafc; font-size:14.5px; display:block; margin-bottom:4px;">${item.id} - ${item.title}</strong>
+            <span style="font-size:12.5px; color:#cbd5e1; display:block; margin-bottom:10px;">${item.location}</span>
+            <span style="font-size:11.5px; font-weight:800; color:${color}; text-transform:uppercase; letter-spacing:0.05em; background:rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px;">STATUS: ${item.status}</span>
+          </div>
+        `);
+        marker.addTo(markerLayer);
+      });
+
+      const criticalCount = incidents.filter(i => i.severity === "critical" && i.status !== "resolved").length;
+      const activeCount = incidents.filter(i => i.status !== "resolved").length;
+      const resolvedCount = incidents.filter(i => i.status === "resolved").length;
+      const avgRisk = incidents.length ? Math.round(incidents.reduce((acc, i) => acc + (i.risk_score || 75), 0) / incidents.length) : 0;
+
+      document.getElementById("incidentCountBadge").textContent = `${activeCount} Active`;
+      document.getElementById("kpiCritical").textContent = criticalCount;
+      document.getElementById("kpiActive").textContent = activeCount;
+      document.getElementById("kpiResolved").textContent = resolvedCount;
+      document.getElementById("kpiRisk").textContent = `${avgRisk}%`;
+
+      const aiBrief = document.getElementById("aiBriefText");
+      if (criticalCount > 0) {
+        const topCrit = incidents.find(i => i.severity === "critical" && i.status !== "resolved");
+        aiBrief.innerHTML = `<strong style="color:#ff6b6b;">CRITICAL ACTION REQUIRED:</strong> High-risk cluster detected at <strong>${topCrit.location.split(',')[0]}</strong>. State resources are actively deploying to ${criticalCount} red zone(s).`;
+      } else {
+        aiBrief.innerHTML = `<strong style="color:#69db7c;">ALL SECTORS NOMINAL:</strong> Zero critical hazards currently active across the Tamil Nadu grid. Infrastructure sensors read steady.`;
+      }
+
+      const squads = ["TN Hydro-Pump Unit (Coimbatore)", "TANGEDCO Rapid Repair", "Corporation Civil Eng Squad", "TN Fire & Rescue 101"];
+      document.getElementById("squadList").innerHTML = squads.map(sq => {
+        const deployed = incidents.some(i => i.squad === sq && i.status !== "resolved");
+        return `<div class="squad-row"><span>${sq.split(' (')[0]}</span><span class="squad-status ${deployed ? "busy" : ""}">${deployed ? "DEPLOYED" : "STANDBY"}</span></div>`;
+      }).join("");
+    }
+
+    function focusIncident(lat, lng) { map.flyTo([lat, lng], 16, { duration: 1.5, easeLinearity: 0.25 }); }
+    setInterval(() => { document.getElementById("liveClock").textContent = new Date().toTimeString().slice(0, 8) + " IST"; }, 1000);
+    renderAll();
+  </script>
+</body>
+</html>
